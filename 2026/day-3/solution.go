@@ -11,28 +11,32 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(string(data))
 	// creates a 2D grid where each row is a line in the input.txt file and each byte is an element within the array
 	grid := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
 
+	isTree := func(row, col int) bool {
+		return row >= 0 && row < len(grid) && col >= 0 && col < len(grid[row]) && grid[row][col] == '#'
+	}
+
 	squares := 0
-	for r := range len(grid) {
-		for c := range len(grid[r]) {
-			// if the current grid is not a '#' then it cannot be the start of our square ("top left")
-			if grid[r][c] != '#' {
+	for row := range len(grid) {
+		for col := range len(grid[row]) {
+			if !isTree(row, col) {
 				continue
 			}
+			// try every cell that's right & down of the first '#'. going right & down ensures we don't try to make duplicate squares that we've already been created in an earlier row & col.
 
-			down := r + 1
-			right := c + 1
-
-			for down < len(grid) && right < len(grid[r]) {
-				// if the top left, bottom left, and top right are '#', check if the bottom right cell is also a '#'
-				if grid[down][c] == '#' && grid[r][right] == '#' && grid[down][right] == '#' {
-					squares += 1
+			// the first row and col will serve as an anchor to find the 3 other trees that makes a square. (corner one = row, col)
+			for deltaRow := 0; row+deltaRow < len(grid); deltaRow++ {
+				for deltaCol := 1; col+deltaCol < len(grid[row]); deltaCol++ {
+					turnedRow, turnedCol := deltaCol, -deltaRow
+					// cornerTwo = (row + deltaRow, c + deltaCol)
+					// cornerThree = cornerTwo (row + deltaRow, c + deltaCol) + (turnedRow, turnedCol)
+					// cornerFour = (row + turnedRow, col + turnedCol)
+					if isTree(row+deltaRow, col+deltaCol) && isTree(row+deltaRow+turnedRow, col+deltaCol+turnedCol) && isTree(row+turnedRow, col+turnedCol) {
+						squares++
+					}
 				}
-				down += 1
-				right += 1
 			}
 		}
 	}
